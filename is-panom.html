@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#2563eb">
+<title>İş Panom</title>
+<style>
+  :root {
+    --bg: #eef1f6;
+    --surface: #ffffff;
+    --surface-alt: #f7f9fc;
+    --border: #e3e8f0;
+    --border-strong: #cbd5e1;
+    --text: #1e293b;
+    --muted: #64748b;
+    --faint: #94a3b8;
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --primary-soft: #dbeafe;
+    --col-todo: #64748b;
+    --col-prog: #2563eb;
+    --col-done: #16a34a;
+    --p-high: #ef4444;
+    --p-med: #f59e0b;
+    --p-low: #10b981;
+    --danger: #dc2626;
+    --amber: #b45309;
+    --shadow-sm: 0 1px 2px rgba(15,23,42,.06), 0 1px 3px rgba(15,23,42,.05);
+    --shadow-md: 0 4px 12px rgba(15,23,42,.10);
+    --shadow-lg: 0 12px 32px rgba(15,23,42,.18);
+    --radius: 10px;
+    --day-w: 40px;
+    --gantt-label-w: 220px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+  }
+
+  /* ---------- Topbar ---------- */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: -0.01em; }
+  .brand .logo {
+    width: 30px; height: 30px;
+    background: linear-gradient(135deg, var(--primary), #4f46e5);
+    border-radius: 8px; display: grid; place-items: center;
+    color: #fff; font-size: 16px; box-shadow: var(--shadow-sm);
+  }
+
+  .nav { display: flex; gap: 2px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
+  .nav button {
+    border: none; background: none; color: var(--muted);
+    padding: 7px 15px; font-size: 14px; font-weight: 600; cursor: pointer;
+    border-radius: 7px; display: inline-flex; align-items: center; gap: 6px;
+    transition: background .15s, color .15s;
+  }
+  .nav button:hover { color: var(--text); }
+  .nav button.active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-sm); }
+  .nav button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+  .search { flex: 1; min-width: 150px; max-width: 320px; position: relative; }
+  .search input {
+    width: 100%; background: var(--surface-alt); border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px 12px 9px 34px; font-size: 14px; color: var(--text);
+    transition: border-color .15s, background .15s;
+  }
+  .search input:focus { outline: none; border-color: var(--primary); background: #fff; }
+  .search input::placeholder { color: var(--faint); }
+  .search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--faint); }
+
+  .top-actions { display: flex; gap: 8px; margin-left: auto; }
+  .btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    border-radius: 8px; padding: 9px 14px; font-size: 14px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: background .15s, border-color .15s;
+  }
+  .btn:hover { border-color: var(--border-strong); background: var(--surface-alt); }
+  .btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: var(--shadow-sm); }
+  .btn.primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
+  .btn.icon { padding: 9px 11px; }
+  .btn.sm { padding: 6px 11px; font-size: 13px; }
+
+  /* ---------- Views ---------- */
+  .view { display: none; flex: 1; }
+  .view.active { display: block; }
+
+  /* ---------- Home / Dashboard ---------- */
+  .home-wrap { max-width: 1080px; margin: 0 auto; padding: 24px 20px 40px; }
+  .home-hi { margin-bottom: 20px; }
+  .home-hi h1 { font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
+  .home-hi p { color: var(--muted); margin-top: 3px; font-size: 14px; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 26px; }
+  .stat {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px; box-shadow: var(--shadow-sm); position: relative; overflow: hidden;
+  }
+  .stat .num { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+  .stat .lbl { font-size: 13px; color: var(--muted); margin-top: 6px; font-weight: 500; }
+  .stat .bar { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+  .stat.s-todo .bar { background: var(--col-todo); }
+  .stat.s-prog .bar { background: var(--col-prog); }
+  .stat.s-done .bar { background: var(--col-done); }
+  .stat.s-late .bar { background: var(--danger); }
+  .stat.s-late .num { color: var(--danger); }
+
+  .home-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-sm); overflow: hidden; }
+  .panel-head {
+    padding: 13px 16px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .panel-head .tag { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--muted); background: var(--surface-alt); border: 1px solid var(--border); border-radius: 20px; padding: 1px 9px; }
+  .panel-body { padding: 8px; }
+
+  .row-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px 10px; border-radius: 8px;
+    cursor: pointer; transition: background .12s;
+  }
+  .row-item:hover { background: var(--surface-alt); }
+  .row-item .pdot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .pdot.p-high { background: var(--p-high); } .pdot.p-med { background: var(--p-med); } .pdot.p-low { background: var(--p-low); }
+  .row-item .rt { flex: 1; min-width: 0; }
+  .row-item .rt .t { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-item .rt .meta { font-size: 12px; color: var(--muted); }
+  .row-item .rt .meta.overdue { color: var(--danger); font-weight: 600; }
+  .row-item .st { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 5px; white-space: nowrap; }
+  .st.todo { background: #f1f5f9; color: var(--col-todo); }
+  .st.prog { background: var(--primary-soft); color: var(--primary-dark); }
+  .st.done { background: #dcfce7; color: #15803d; }
+  .panel-empty { padding: 26px 12px; text-align: center; color: var(--faint); font-size: 13px; }
+
+  /* ---------- Board (Kanban) ---------- */
+  .board-wrap { overflow-x: auto; padding: 20px; }
+  .board { display: grid; grid-template-columns: repeat(3, minmax(280px, 1fr)); gap: 16px; align-items: start; max-width: 1200px; margin: 0 auto; }
+  .column { background: rgba(255,255,255,.55); border: 1px solid var(--border); border-radius: 12px; display: flex; flex-direction: column; max-height: calc(100vh - 130px); }
+  .column.drop-hover { border-color: var(--primary); background: var(--primary-soft); }
+  .col-head { display: flex; align-items: center; gap: 8px; padding: 13px 14px 11px; font-weight: 700; font-size: 14px; }
+  .col-head .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .col-head .count { margin-left: auto; background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-size: 12px; font-weight: 700; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; display: grid; place-items: center; }
+  .col-todo .dot { background: var(--col-todo); } .col-prog .dot { background: var(--col-prog); } .col-done .dot { background: var(--col-done); }
+  .cards { flex: 1; overflow-y: auto; padding: 4px 10px 10px; display: flex; flex-direction: column; gap: 9px; min-height: 40px; }
+  .add-card { margin: 0 10px 12px; border: 1px dashed var(--border-strong); background: none; color: var(--muted); border-radius: 8px; padding: 9px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+  .add-card:hover { background: var(--surface-alt); border-color: var(--primary); color: var(--primary); }
+  .add-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 11px 12px 10px; box-shadow: var(--shadow-sm); cursor: grab; position: relative; transition: box-shadow .15s, border-color .15s; }
+  .card:hover { box-shadow: var(--shadow-md); border-color: var(--border-strong); }
+  .card:active { cursor: grabbing; }
+  .card.dragging { opacity: .4; }
+  .card.done-card .card-title { text-decoration: line-through; color: var(--muted); }
+  .card-prio { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; padding: 2px 8px; border-radius: 5px; margin-bottom: 7px; }
+  .card-prio .pd { width: 7px; height: 7px; border-radius: 50%; }
+  .prio-high { background: #fee2e2; color: #b91c1c; } .prio-high .pd { background: var(--p-high); }
+  .prio-med { background: #fef3c7; color: #b45309; } .prio-med .pd { background: var(--p-med); }
+  .prio-low { background: #d1fae5; color: #047857; } .prio-low .pd { background: var(--p-low); }
+  .card-title { font-weight: 600; font-size: 14.5px; word-break: break-word; }
+  .card-desc { font-size: 13px; color: var(--muted); margin-top: 4px; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .card-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--border); }
+  .due { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); font-weight: 500; }
+  .due.overdue { color: var(--danger); font-weight: 600; } .due.soon { color: var(--amber); }
+  .card-tools { margin-left: auto; display: flex; gap: 2px; }
+  .ct { width: 26px; height: 26px; border: none; background: none; color: var(--faint); border-radius: 6px; cursor: pointer; display: grid; place-items: center; font-size: 14px; transition: background .15s, color .15s; }
+  .ct:hover { background: var(--surface-alt); color: var(--text); }
+  .ct.del:hover { color: var(--danger); background: #fef2f2; }
+  .ct:focus-visible { outline: 2px solid var(--primary); outline-offset: -1px; }
+  .ct:disabled { opacity: .3; cursor: default; }
+  .col-empty { text-align: center; color: var(--faint); font-size: 13px; padding: 18px 8px; border: 1px dashed var(--border); border-radius: 8px; margin: 2px 0; }
+
+  /* ---------- Gantt ---------- */
+  .gantt-wrap { padding: 20px; }
+  .gantt-top { display: flex; align-items: center; gap: 12px; max-width: 1200px; margin: 0 auto 14px; flex-wrap: wrap; }
+  .gantt-top h2 { font-size: 18px; font-weight: 700; }
+  .gantt-top .rng { font-size: 13px; color: var(--muted); }
+  .legend { display: flex; gap: 14px; margin-left: auto; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend .sw { width: 12px; height: 12px; border-radius: 3px; }
+  .sw.todo { background: var(--col-todo); } .sw.prog { background: var(--col-prog); } .sw.done { background: var(--col-done); }
+
+  .gantt { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-sm); overflow: auto; max-width: 1200px; margin: 0 auto; max-height: calc(100vh - 180px); }
+  .gantt-grid { position: relative; min-width: max-content; }
+  .gantt-headrow { display: flex; position: sticky; top: 0; z-index: 6; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .gantt-corner {
+    width: var(--gantt-label-w); flex-shrink: 0; position: sticky; left: 0; z-index: 7;
+    background: var(--surface-alt); border-right: 1px solid var(--border);
+    padding: 8px 14px; font-size: 12px; font-weight: 700; color: var(--muted);
+    display: flex; align-items: flex-end;
+  }
+  .gantt-months { display: flex; flex-direction: column; }
+  .gm-row { display: flex; }
+  .gm-month { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); font-size: 11.5px; font-weight: 700; color: var(--muted); padding: 4px 8px; text-transform: capitalize; white-space: nowrap; box-sizing: border-box; }
+  .gm-day { width: var(--day-w); flex-shrink: 0; text-align: center; font-size: 11px; color: var(--faint); padding: 3px 0; border-right: 1px solid var(--border); box-sizing: border-box; }
+  .gm-day.we { background: var(--surface-alt); }
+  .gm-day.today { background: var(--primary-soft); color: var(--primary-dark); font-weight: 700; }
+  .gm-day .dn { font-weight: 700; color: var(--muted); display: block; }
+  .gm-day.today .dn { color: var(--primary-dark); }
+
+  .gantt-row { display: flex; border-bottom: 1px solid var(--border); position: relative; }
+  .gantt-row:hover { background: var(--surface-alt); }
+  .grow-label {
+    width: var(--gantt-label-w); flex-shrink: 0; position: sticky; left: 0; z-index: 5;
+    background: var(--surface); border-right: 1px solid var(--border);
+    padding: 9px 14px; display: flex; align-items: center; gap: 8px; cursor: pointer;
+  }
+  .gantt-row:hover .grow-label { background: var(--surface-alt); }
+  .grow-label .pdot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .grow-label .gt { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .grow-track { position: relative; flex: 1; height: 40px; }
+  .grow-track .weekend { position: absolute; top: 0; bottom: 0; width: var(--day-w); background: rgba(148,163,184,.09); }
+  .today-line { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--danger); z-index: 4; }
+  .gbar {
+    position: absolute; top: 8px; height: 24px; border-radius: 6px; cursor: pointer;
+    display: flex; align-items: center; padding: 0 8px; color: #fff; font-size: 12px; font-weight: 600;
+    box-shadow: var(--shadow-sm); overflow: hidden; white-space: nowrap; z-index: 3;
+    transition: filter .12s;
+  }
+  .gbar:hover { filter: brightness(1.06); z-index: 5; }
+  .gbar.b-todo { background: var(--col-todo); }
+  .gbar.b-prog { background: var(--col-prog); }
+  .gbar.b-done { background: var(--col-done); opacity: .78; }
+  .gbar .milestone { position: absolute; right: 0; top: 0; bottom: 0; width: 4px; background: rgba(0,0,0,.22); }
+
+  .gantt-undated { max-width: 1200px; margin: 14px auto 0; }
+  .gantt-undated .panel-body { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; }
+  .undated-chip {
+    display: inline-flex; align-items: center; gap: 6px; background: var(--surface-alt);
+    border: 1px solid var(--border); border-radius: 20px; padding: 5px 12px; font-size: 13px;
+    cursor: pointer; transition: border-color .12s;
+  }
+  .undated-chip:hover { border-color: var(--primary); }
+  .undated-chip .pdot { width: 7px; height: 7px; border-radius: 50%; }
+
+  .gantt-empty { text-align: center; padding: 60px 20px; color: var(--faint); }
+
+  /* ---------- Modal ---------- */
+  .overlay { position: fixed; inset: 0; background: rgba(15,23,42,.45); backdrop-filter: blur(2px); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+  .overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: 14px; box-shadow: var(--shadow-lg); width: 100%; max-width: 460px; overflow: hidden; animation: pop .16s ease-out; max-height: 92vh; overflow-y: auto; }
+  @keyframes pop { from { transform: scale(.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .modal-head { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: var(--surface); }
+  .modal-head h2 { font-size: 16px; font-weight: 700; }
+  .modal-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+  .field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+  .field label .opt { font-weight: 400; color: var(--faint); }
+  .field input[type=text], .field textarea, .field input[type=date] { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 14px; font-family: inherit; color: var(--text); background: var(--surface-alt); transition: border-color .15s, background .15s; }
+  .field input:focus, .field textarea:focus { outline: none; border-color: var(--primary); background: #fff; }
+  .field textarea { resize: vertical; min-height: 60px; }
+  .field-row { display: flex; gap: 12px; }
+  .field-row .field { flex: 1; }
+  .prio-picker { display: flex; gap: 8px; }
+  .prio-opt { flex: 1; border: 1px solid var(--border); background: var(--surface-alt); border-radius: 8px; padding: 9px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: border-color .15s, background .15s; }
+  .prio-opt .pd { width: 8px; height: 8px; border-radius: 50%; }
+  .prio-opt[data-p=high] .pd { background: var(--p-high); } .prio-opt[data-p=med] .pd { background: var(--p-med); } .prio-opt[data-p=low] .pd { background: var(--p-low); }
+  .prio-opt.sel { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-dark); }
+  .prio-opt:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .status-picker { display: flex; gap: 8px; }
+  .status-opt { flex: 1; border: 1px solid var(--border); background: var(--surface-alt); border-radius: 8px; padding: 9px; font-size: 13px; font-weight: 600; cursor: pointer; text-align: center; transition: border-color .15s, background .15s; }
+  .status-opt.sel { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-dark); }
+  .status-opt:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .modal-foot { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; background: var(--surface-alt); position: sticky; bottom: 0; }
+  .date-warn { font-size: 12px; color: var(--amber); margin-top: -6px; display: none; }
+  .date-warn.show { display: block; }
+
+  footer.credit { text-align: center; padding: 10px; font-size: 12px; color: var(--faint); }
+
+  @media (prefers-reduced-motion: reduce) { *, .modal { animation: none !important; transition: none !important; } }
+  @media (max-width: 860px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .home-cols { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 720px) {
+    .board { grid-template-columns: repeat(3, 85vw); }
+    .search { order: 5; max-width: none; flex-basis: 100%; }
+    .nav { order: 4; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="logo">✓</span><span>İş Panom</span></div>
+  <nav class="nav" id="nav">
+    <button data-view="home" class="active">🏠 Anasayfa</button>
+    <button data-view="board">🗂 Kartlar</button>
+    <button data-view="gantt">📊 Gantt</button>
+  </nav>
+  <div class="search">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg>
+    <input type="text" id="search" placeholder="Ara…" autocomplete="off">
+  </div>
+  <div class="top-actions">
+    <button class="btn icon" id="exportBtn" title="Yedeği indir">↓</button>
+    <button class="btn icon" id="importBtn" title="Yedekten yükle">↑</button>
+    <input type="file" id="fileInput" accept="application/json" hidden>
+    <button class="btn primary" id="newBtn">＋ Yeni Görev</button>
+  </div>
+</div>
+
+<!-- ============ HOME ============ -->
+<div class="view active" id="view-home">
+  <div class="home-wrap">
+    <div class="home-hi">
+      <h1 id="hiTitle">Günaydın</h1>
+      <p id="hiDate"></p>
+    </div>
+    <div class="stats">
+      <div class="stat s-todo"><span class="bar"></span><div class="num" id="st-todo">0</div><div class="lbl">Yapılacak</div></div>
+      <div class="stat s-prog"><span class="bar"></span><div class="num" id="st-prog">0</div><div class="lbl">Yapılıyor</div></div>
+      <div class="stat s-done"><span class="bar"></span><div class="num" id="st-done">0</div><div class="lbl">Tamamlandı</div></div>
+      <div class="stat s-late"><span class="bar"></span><div class="num" id="st-late">0</div><div class="lbl">Gecikmiş</div></div>
+    </div>
+    <div class="home-cols">
+      <div class="panel">
+        <div class="panel-head">📌 Bugün yapmam gerekenler <span class="tag" id="tag-today">0</span></div>
+        <div class="panel-body" id="today-list"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">🔜 Yaklaşan (7 gün) <span class="tag" id="tag-soon">0</span></div>
+        <div class="panel-body" id="soon-list"></div>
+      </div>
+    </div>
+    <div class="home-cols" style="margin-top:18px;grid-template-columns:1fr;">
+      <div class="panel">
+        <div class="panel-head">⚙️ Şu an üzerinde çalışılan <span class="tag" id="tag-prog">0</span></div>
+        <div class="panel-body" id="prog-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ BOARD ============ -->
+<div class="view" id="view-board">
+  <div class="board-wrap">
+    <div class="board" id="board">
+      <div class="column col-todo" data-status="todo">
+        <div class="col-head"><span class="dot"></span> Yapılacak <span class="count" id="cnt-todo">0</span></div>
+        <div class="cards" id="cards-todo"></div>
+        <button class="add-card" data-status="todo">＋ Kart ekle</button>
+      </div>
+      <div class="column col-prog" data-status="prog">
+        <div class="col-head"><span class="dot"></span> Yapılıyor <span class="count" id="cnt-prog">0</span></div>
+        <div class="cards" id="cards-prog"></div>
+        <button class="add-card" data-status="prog">＋ Kart ekle</button>
+      </div>
+      <div class="column col-done" data-status="done">
+        <div class="col-head"><span class="dot"></span> Tamamlandı <span class="count" id="cnt-done">0</span></div>
+        <div class="cards" id="cards-done"></div>
+        <button class="add-card" data-status="done">＋ Kart ekle</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ GANTT ============ -->
+<div class="view" id="view-gantt">
+  <div class="gantt-wrap">
+    <div class="gantt-top">
+      <h2>Zaman Çizelgesi</h2>
+      <span class="rng" id="gantt-range"></span>
+      <button class="btn sm" id="todayBtn">Bugüne git</button>
+      <div class="legend">
+        <span><span class="sw todo"></span> Yapılacak</span>
+        <span><span class="sw prog"></span> Yapılıyor</span>
+        <span><span class="sw done"></span> Tamamlandı</span>
+        <span><span class="sw" style="background:var(--danger)"></span> Bugün</span>
+      </div>
+    </div>
+    <div class="gantt" id="gantt"></div>
+    <div class="gantt-undated panel" id="undatedPanel" style="display:none;">
+      <div class="panel-head">📎 Tarih atanmamış görevler <span class="tag" id="tag-undated">0</span></div>
+      <div class="panel-body" id="undated-list"></div>
+    </div>
+  </div>
+</div>
+
+<footer class="credit"><span id="storeInfo"></span></footer>
+
+<!-- Modal -->
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h2 id="modalTitle">Yeni Görev</h2>
+      <button class="ct" id="closeModal" aria-label="Kapat" style="width:30px;height:30px;font-size:18px;">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="f-title">Başlık</label>
+        <input type="text" id="f-title" placeholder="Ne yapılacak?" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="f-desc">Açıklama <span class="opt">(opsiyonel)</span></label>
+        <textarea id="f-desc" placeholder="Detay, not, bağlam…"></textarea>
+      </div>
+      <div class="field">
+        <label>Durum</label>
+        <div class="status-picker" id="statusPicker">
+          <button class="status-opt sel" data-s="todo" type="button">Yapılacak</button>
+          <button class="status-opt" data-s="prog" type="button">Yapılıyor</button>
+          <button class="status-opt" data-s="done" type="button">Tamamlandı</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Öncelik</label>
+        <div class="prio-picker" id="prioPicker">
+          <button class="prio-opt sel" data-p="low" type="button"><span class="pd"></span> Düşük</button>
+          <button class="prio-opt" data-p="med" type="button"><span class="pd"></span> Orta</button>
+          <button class="prio-opt" data-p="high" type="button"><span class="pd"></span> Yüksek</button>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="f-start">Başlangıç <span class="opt">(ops.)</span></label>
+          <input type="date" id="f-start">
+        </div>
+        <div class="field">
+          <label for="f-due">Bitiş / Teslim <span class="opt">(ops.)</span></label>
+          <input type="date" id="f-due">
+        </div>
+      </div>
+      <div class="date-warn" id="dateWarn">Bitiş tarihi başlangıçtan önce olamaz.</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="cancelModal">Vazgeç</button>
+      <button class="btn primary" id="saveModal">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var KEY = "is-panom-v2";
+  var tasks = [];
+  var query = "";
+  var currentView = "home";
+  var editingId = null;
+  var draftStatus = "todo";
+  var draftPrio = "low";
+  var STATUSES = ["todo", "prog", "done"];
+  var LABEL = { todo: "Yapılacak", prog: "Yapılıyor", done: "Tamamlandı" };
+  var PRIO_LABEL = { high: "Yüksek", med: "Orta", low: "Düşük" };
+  var DAY_MS = 86400000;
+  var MONTHS = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+
+  // ---- storage ----
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      tasks = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(tasks)) tasks = [];
+    } catch (e) { tasks = []; }
+    if (!tasks.length) {
+      try {
+        var old = localStorage.getItem("is-panom-v1");
+        if (old) {
+          var parsed = JSON.parse(old);
+          if (Array.isArray(parsed)) { tasks = parsed.map(normalize); save(); }
+        }
+      } catch (e) {}
+    }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(tasks)); }
+    catch (e) { alert("Kaydedilemedi. Tarayıcı depolaması dolu veya kapalı olabilir."); }
+  }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function normalize(t) {
+    return {
+      id: t.id || uid(),
+      title: String(t.title || t.text || ""),
+      desc: String(t.desc || ""),
+      start: t.start || "",
+      due: t.due || "",
+      prio: ["low","med","high"].indexOf(t.prio) > -1 ? t.prio : "low",
+      status: STATUSES.indexOf(t.status) > -1 ? t.status : "todo",
+      ts: t.ts || Date.now()
+    };
+  }
+
+  // ---- date helpers ----
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function isoOf(d) { return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
+  function todayISO() { return isoOf(new Date()); }
+  function parseISO(iso) { return new Date(iso + "T00:00:00"); }
+  function diffDays(a, b) { return Math.round((parseISO(b) - parseISO(a)) / DAY_MS); }
+  function fmtShort(iso) { if (!iso) return ""; var d = parseISO(iso); return d.getDate() + " " + MONTHS[d.getMonth()].slice(0,3); }
+  function addDaysISO(iso, n) { var d = parseISO(iso); d.setDate(d.getDate() + n); return isoOf(d); }
+  function dueClass(iso, status) {
+    if (!iso || status === "done") return "";
+    var today = todayISO();
+    if (iso < today) return "overdue";
+    if (iso <= addDaysISO(today, 2)) return "soon";
+    return "";
+  }
+
+  // ---- filter ----
+  function matches(t) {
+    if (!query) return true;
+    var q = query.toLowerCase();
+    return (t.title||"").toLowerCase().indexOf(q) > -1 || (t.desc||"").toLowerCase().indexOf(q) > -1;
+  }
+
+  // ============ RENDER ============
+  function render() {
+    renderHome();
+    renderBoard();
+    renderGantt();
+    document.getElementById("storeInfo").textContent = tasks.length + " görev · bu cihazda saklanıyor";
+  }
+
+  // ---- HOME ----
+  function renderHome() {
+    var c = { todo: 0, prog: 0, done: 0, late: 0 };
+    var today = todayISO();
+    tasks.forEach(function (t) {
+      c[t.status]++;
+      if (t.status !== "done" && t.due && t.due < today) c.late++;
+    });
+    document.getElementById("st-todo").textContent = c.todo;
+    document.getElementById("st-prog").textContent = c.prog;
+    document.getElementById("st-done").textContent = c.done;
+    document.getElementById("st-late").textContent = c.late;
+
+    var h = new Date().getHours();
+    document.getElementById("hiTitle").textContent =
+      h < 6 ? "İyi geceler" : h < 12 ? "Günaydın" : h < 18 ? "İyi günler" : "İyi akşamlar";
+    document.getElementById("hiDate").textContent =
+      new Date().toLocaleDateString("tr-TR", { weekday:"long", day:"numeric", month:"long", year:"numeric" });
+
+    var todayItems = tasks.filter(function (t) { return t.status !== "done" && t.due && t.due <= today; })
+      .sort(function (a,b) { return (a.due||"").localeCompare(b.due||""); });
+    var wkISO = addDaysISO(today, 7);
+    var soonItems = tasks.filter(function (t) { return t.status !== "done" && t.due && t.due > today && t.due <= wkISO; })
+      .sort(function (a,b) { return a.due.localeCompare(b.due); });
+    var progItems = tasks.filter(function (t) { return t.status === "prog"; });
+
+    fillList("today-list", todayItems, "Bugün acil bir işin yok. 🎯", true);
+    fillList("soon-list", soonItems, "Önümüzdeki 7 günde teslim yok.", false);
+    fillList("prog-list", progItems, "Şu an aktif çalışılan görev yok.", false);
+    document.getElementById("tag-today").textContent = todayItems.length;
+    document.getElementById("tag-soon").textContent = soonItems.length;
+    document.getElementById("tag-prog").textContent = progItems.length;
+  }
+
+  function fillList(elId, items, emptyMsg, markOverdue) {
+    var box = document.getElementById(elId);
+    box.innerHTML = "";
+    if (!items.length) { box.innerHTML = '<div class="panel-empty">' + emptyMsg + '</div>'; return; }
+    var today = todayISO();
+    items.forEach(function (t) {
+      var row = document.createElement("div");
+      row.className = "row-item";
+      var meta = "";
+      if (t.due) {
+        var over = markOverdue && t.due < today;
+        meta = '<div class="meta ' + (over ? "overdue" : "") + '">' + (over ? "⚠ Gecikti · " : "📅 ") + fmtShort(t.due) + '</div>';
+      }
+      row.innerHTML = '<span class="pdot p-' + t.prio + '"></span><div class="rt"><div class="t"></div>' + meta + '</div>' +
+        '<span class="st ' + t.status + '">' + LABEL[t.status] + '</span>';
+      row.querySelector(".t").textContent = t.title;
+      row.onclick = function () { openModal(t.id); };
+      box.appendChild(row);
+    });
+  }
+
+  // ---- BOARD ----
+  function renderBoard() {
+    STATUSES.forEach(function (st) {
+      var box = document.getElementById("cards-" + st);
+      box.innerHTML = "";
+      var items = tasks.filter(function (t) { return t.status === st && matches(t); });
+      document.getElementById("cnt-" + st).textContent = tasks.filter(function (t) { return t.status === st; }).length;
+      if (!items.length) {
+        var e = document.createElement("div");
+        e.className = "col-empty";
+        e.textContent = query ? "Eşleşen görev yok" : "Boş";
+        box.appendChild(e);
+      } else { items.forEach(function (t) { box.appendChild(cardEl(t)); }); }
+    });
+  }
+
+  function cardEl(t) {
+    var card = document.createElement("div");
+    card.className = "card" + (t.status === "done" ? " done-card" : "");
+    card.draggable = true;
+    card.dataset.id = t.id;
+    var html = "";
+    html += '<span class="card-prio prio-' + t.prio + '"><span class="pd"></span>' + PRIO_LABEL[t.prio] + '</span>';
+    html += '<div class="card-title"></div>';
+    if (t.desc) html += '<div class="card-desc"></div>';
+    html += '<div class="card-foot">';
+    if (t.due) html += '<span class="due ' + dueClass(t.due, t.status) + '">📅 ' + fmtShort(t.due) + '</span>';
+    var idx = STATUSES.indexOf(t.status);
+    html += '<div class="card-tools">';
+    html += '<button class="ct move-l" title="Sola taşı"' + (idx===0?" disabled":"") + ' aria-label="Sola taşı">‹</button>';
+    html += '<button class="ct move-r" title="Sağa taşı"' + (idx===2?" disabled":"") + ' aria-label="Sağa taşı">›</button>';
+    html += '<button class="ct edit" title="Düzenle" aria-label="Düzenle">✎</button>';
+    html += '<button class="ct del" title="Sil" aria-label="Sil">🗑</button>';
+    html += '</div></div>';
+    card.innerHTML = html;
+    card.querySelector(".card-title").textContent = t.title;
+    if (t.desc) card.querySelector(".card-desc").textContent = t.desc;
+    card.querySelector(".edit").onclick = function (e) { e.stopPropagation(); openModal(t.id); };
+    card.querySelector(".del").onclick = function (e) { e.stopPropagation(); del(t.id); };
+    var ml = card.querySelector(".move-l"), mr = card.querySelector(".move-r");
+    if (ml && !ml.disabled) ml.onclick = function (e) { e.stopPropagation(); move(t.id, -1); };
+    if (mr && !mr.disabled) mr.onclick = function (e) { e.stopPropagation(); move(t.id, 1); };
+    card.addEventListener("dragstart", function (e) {
+      card.classList.add("dragging");
+      e.dataTransfer.setData("text/plain", t.id);
+      e.dataTransfer.effectAllowed = "move";
+    });
+    card.addEventListener("dragend", function () { card.classList.remove("dragging"); });
+    card.addEventListener("dblclick", function () { openModal(t.id); });
+    return card;
+  }
+
+  // ---- GANTT ----
+  function renderGantt() {
+    var gantt = document.getElementById("gantt");
+    var dated = tasks.filter(function (t) { return (t.start || t.due) && matches(t); });
+    var undated = tasks.filter(function (t) { return !t.start && !t.due && matches(t); });
+
+    var up = document.getElementById("undatedPanel");
+    if (undated.length) {
+      up.style.display = "";
+      document.getElementById("tag-undated").textContent = undated.length;
+      var ul = document.getElementById("undated-list");
+      ul.innerHTML = "";
+      undated.forEach(function (t) {
+        var chip = document.createElement("div");
+        chip.className = "undated-chip";
+        chip.innerHTML = '<span class="pdot p-' + t.prio + '"></span><span></span>';
+        chip.querySelector("span:last-child").textContent = t.title;
+        chip.onclick = function () { openModal(t.id); };
+        ul.appendChild(chip);
+      });
+    } else { up.style.display = "none"; }
+
+    if (!dated.length) {
+      gantt.innerHTML = '<div class="gantt-empty">Tarihli görev yok.<br><br>Bir göreve <b>başlangıç</b> veya <b>bitiş</b> tarihi eklersen burada zaman çizelgesinde görünür.</div>';
+      document.getElementById("gantt-range").textContent = "";
+      return;
+    }
+
+    var minISO = null, maxISO = null;
+    dated.forEach(function (t) {
+      var s = t.start || t.due;
+      var e = t.due || t.start;
+      if (!minISO || s < minISO) minISO = s;
+      if (!maxISO || e > maxISO) maxISO = e;
+    });
+    var today = todayISO();
+    if (today < minISO) minISO = today;
+    if (today > maxISO) maxISO = today;
+    var rangeStart = addDaysISO(minISO, -2);
+    var rangeEnd = addDaysISO(maxISO, 3);
+    var totalDays = diffDays(rangeStart, rangeEnd) + 1;
+    if (totalDays > 400) totalDays = 400;
+
+    document.getElementById("gantt-range").textContent = fmtShort(rangeStart) + " – " + fmtShort(rangeEnd);
+
+    var days = [];
+    for (var i = 0; i < totalDays; i++) {
+      var d = parseISO(addDaysISO(rangeStart, i));
+      days.push({ iso: isoOf(d), dow: d.getDay(), dnum: d.getDate(), month: d.getMonth(), year: d.getFullYear(), idx: i });
+    }
+
+    var monthGroups = [];
+    days.forEach(function (d) {
+      var key = d.year + "-" + d.month;
+      var last = monthGroups[monthGroups.length - 1];
+      if (last && last.key === key) last.count++;
+      else monthGroups.push({ key: key, label: MONTHS[d.month] + " " + d.year, count: 1 });
+    });
+
+    var html = '<div class="gantt-grid">';
+    html += '<div class="gantt-headrow"><div class="gantt-corner">Görev</div><div class="gantt-months">';
+    html += '<div class="gm-row">';
+    monthGroups.forEach(function (m) { html += '<div class="gm-month" style="width:' + (m.count * 40) + 'px">' + m.label + '</div>'; });
+    html += '</div><div class="gm-row">';
+    days.forEach(function (d) {
+      var cls = "gm-day" + (d.dow === 0 || d.dow === 6 ? " we" : "") + (d.iso === today ? " today" : "");
+      html += '<div class="' + cls + '"><span class="dn">' + d.dnum + '</span></div>';
+    });
+    html += '</div></div></div>';
+
+    var trackW = totalDays * 40;
+    var todayIdx = -1;
+    for (var k = 0; k < days.length; k++) { if (days[k].iso === today) { todayIdx = k; break; } }
+
+    dated.sort(function (a, b) { return (a.start || a.due).localeCompare(b.start || b.due); });
+
+    dated.forEach(function (t) {
+      var s = t.start || t.due;
+      var e = t.due || t.start;
+      if (e < s) { var tmp = s; s = e; e = tmp; }
+      var left = diffDays(rangeStart, s) * 40;
+      var span = (diffDays(s, e) + 1) * 40;
+      html += '<div class="gantt-row">';
+      html += '<div class="grow-label" data-id="' + t.id + '"><span class="pdot p-' + t.prio + '"></span><span class="gt"></span></div>';
+      html += '<div class="grow-track" style="width:' + trackW + 'px">';
+      days.forEach(function (d) {
+        if (d.dow === 0 || d.dow === 6) html += '<div class="weekend" style="left:' + (d.idx*40) + 'px"></div>';
+      });
+      if (todayIdx > -1) html += '<div class="today-line" style="left:' + (todayIdx*40 + 20) + 'px"></div>';
+      html += '<div class="gbar b-' + t.status + '" data-id="' + t.id + '" style="left:' + left + 'px;width:' + (span-4) + 'px" title="' +
+        escapeAttr(t.title) + ' (' + fmtShort(s) + ' – ' + fmtShort(e) + ')"><span class="gbtitle"></span>';
+      if (t.due) html += '<span class="milestone"></span>';
+      html += '</div></div></div>';
+    });
+
+    html += '</div>';
+    gantt.innerHTML = html;
+
+    var barTitles = gantt.querySelectorAll(".gbtitle");
+    var labels = gantt.querySelectorAll(".grow-label .gt");
+    dated.forEach(function (t, i) {
+      if (labels[i]) labels[i].textContent = t.title;
+      if (barTitles[i]) barTitles[i].textContent = t.title;
+    });
+    gantt.querySelectorAll(".grow-label").forEach(function (l) { l.onclick = function () { openModal(l.dataset.id); }; });
+    gantt.querySelectorAll(".gbar").forEach(function (b) { b.onclick = function () { openModal(b.dataset.id); }; });
+
+    if (todayIdx > -1) { setTimeout(function () { gantt.scrollLeft = Math.max(0, todayIdx * 40 - 200); }, 20); }
+  }
+  function escapeAttr(s) { return String(s).replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
+
+  document.getElementById("todayBtn").onclick = function () {
+    var gantt = document.getElementById("gantt");
+    var line = gantt.querySelector(".today-line");
+    if (line) gantt.scrollLeft = Math.max(0, parseInt(line.style.left) - 200);
+  };
+
+  // ---- actions ----
+  function move(id, dir) {
+    tasks.forEach(function (t) {
+      if (t.id === id) { var i = STATUSES.indexOf(t.status) + dir; if (i >= 0 && i < STATUSES.length) t.status = STATUSES[i]; }
+    });
+    save(); render();
+  }
+  function del(id) {
+    var t = tasks.filter(function (x) { return x.id === id; })[0];
+    if (t && confirm('"' + t.title + '" silinsin mi?')) { tasks = tasks.filter(function (x) { return x.id !== id; }); save(); render(); }
+  }
+  function setStatus(id, st) { tasks.forEach(function (t) { if (t.id === id) t.status = st; }); save(); render(); }
+
+  // ---- drag & drop ----
+  document.querySelectorAll(".column").forEach(function (col) {
+    var st = col.dataset.status;
+    col.addEventListener("dragover", function (e) { e.preventDefault(); col.classList.add("drop-hover"); });
+    col.addEventListener("dragleave", function (e) { if (!col.contains(e.relatedTarget)) col.classList.remove("drop-hover"); });
+    col.addEventListener("drop", function (e) {
+      e.preventDefault(); col.classList.remove("drop-hover");
+      var id = e.dataTransfer.getData("text/plain");
+      if (id) setStatus(id, st);
+    });
+  });
+
+  // ---- view switching ----
+  document.querySelectorAll("#nav button").forEach(function (b) {
+    b.onclick = function () {
+      currentView = b.dataset.view;
+      document.querySelectorAll("#nav button").forEach(function (x) { x.classList.remove("active"); });
+      b.classList.add("active");
+      document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("active"); });
+      document.getElementById("view-" + currentView).classList.add("active");
+      if (currentView === "gantt") renderGantt();
+    };
+  });
+
+  // ---- modal ----
+  var overlay = document.getElementById("overlay");
+  var fTitle = document.getElementById("f-title");
+  var fDesc = document.getElementById("f-desc");
+  var fStart = document.getElementById("f-start");
+  var fDue = document.getElementById("f-due");
+  var dateWarn = document.getElementById("dateWarn");
+
+  function selectPrio(p) { draftPrio = p; document.querySelectorAll(".prio-opt").forEach(function (b) { b.classList.toggle("sel", b.dataset.p === p); }); }
+  function selectStatus(s) { draftStatus = s; document.querySelectorAll(".status-opt").forEach(function (b) { b.classList.toggle("sel", b.dataset.s === s); }); }
+  document.querySelectorAll(".prio-opt").forEach(function (b) { b.onclick = function () { selectPrio(b.dataset.p); }; });
+  document.querySelectorAll(".status-opt").forEach(function (b) { b.onclick = function () { selectStatus(b.dataset.s); }; });
+
+  function checkDates() {
+    var bad = fStart.value && fDue.value && fDue.value < fStart.value;
+    dateWarn.classList.toggle("show", !!bad);
+    return !bad;
+  }
+  fStart.onchange = checkDates;
+  fDue.onchange = checkDates;
+
+  function openModal(id, status) {
+    editingId = id || null;
+    dateWarn.classList.remove("show");
+    if (id) {
+      var t = tasks.filter(function (x) { return x.id === id; })[0];
+      if (!t) return;
+      document.getElementById("modalTitle").textContent = "Görevi Düzenle";
+      fTitle.value = t.title; fDesc.value = t.desc || "";
+      fStart.value = t.start || ""; fDue.value = t.due || "";
+      selectPrio(t.prio); selectStatus(t.status);
+    } else {
+      document.getElementById("modalTitle").textContent = "Yeni Görev";
+      fTitle.value = ""; fDesc.value = ""; fStart.value = ""; fDue.value = "";
+      selectPrio("low"); selectStatus(status || "todo");
+    }
+    overlay.classList.add("open");
+    setTimeout(function () { fTitle.focus(); }, 30);
+  }
+  function closeModal() { overlay.classList.remove("open"); editingId = null; }
+
+  function saveModal() {
+    var title = fTitle.value.trim();
+    if (!title) { fTitle.focus(); fTitle.style.borderColor = "var(--danger)"; return; }
+    fTitle.style.borderColor = "";
+    if (!checkDates()) return;
+    var obj = { title: title, desc: fDesc.value.trim(), start: fStart.value || "", due: fDue.value || "", prio: draftPrio, status: draftStatus };
+    if (editingId) {
+      tasks.forEach(function (t) { if (t.id === editingId) { for (var k in obj) t[k] = obj[k]; } });
+    } else {
+      obj.id = uid(); obj.ts = Date.now();
+      tasks.push(obj);
+    }
+    save(); render(); closeModal();
+  }
+
+  document.getElementById("newBtn").onclick = function () { openModal(null, "todo"); };
+  document.querySelectorAll(".add-card").forEach(function (b) { b.onclick = function () { openModal(null, b.dataset.status); }; });
+  document.getElementById("saveModal").onclick = saveModal;
+  document.getElementById("cancelModal").onclick = closeModal;
+  document.getElementById("closeModal").onclick = closeModal;
+  overlay.addEventListener("click", function (e) { if (e.target === overlay) closeModal(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && overlay.classList.contains("open")) closeModal();
+    if (e.key === "Enter" && overlay.classList.contains("open") && document.activeElement === fTitle) saveModal();
+  });
+
+  // ---- search ----
+  document.getElementById("search").addEventListener("input", function (e) { query = e.target.value; render(); });
+
+  // ---- export / import ----
+  document.getElementById("exportBtn").onclick = function () {
+    var data = JSON.stringify({ app: "is-panom", version: 2, exportedAt: new Date().toISOString(), tasks: tasks }, null, 2);
+    var blob = new Blob([data], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "is-panom-yedek-" + todayISO() + ".json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  var fileInput = document.getElementById("fileInput");
+  document.getElementById("importBtn").onclick = function () { fileInput.click(); };
+  fileInput.onchange = function () {
+    var f = fileInput.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var parsed = JSON.parse(reader.result);
+        var incoming = Array.isArray(parsed) ? parsed : parsed.tasks;
+        if (!Array.isArray(incoming)) throw new Error("format");
+        if (tasks.length && !confirm("Mevcut pano yedekle değiştirilsin mi? (Geri alınamaz)")) { fileInput.value = ""; return; }
+        tasks = incoming.map(normalize).filter(function (t) { return t.title; });
+        save(); render();
+      } catch (e) { alert("Bu dosya okunamadı. Geçerli bir yedek dosyası (JSON) seç."); }
+      fileInput.value = "";
+    };
+    reader.readAsText(f);
+  };
+
+  // ---- init ----
+  load();
+  render();
+})();
+</script>
+</body>
+</html>
